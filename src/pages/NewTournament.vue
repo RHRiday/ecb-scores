@@ -151,8 +151,8 @@ export default {
       }
     },
     setTeamSize() {
-      if (!this.teamSize || isNaN(this.teamSize)) {
-        this.toastr$.error("Please set how many players will play per team.");
+      if (!Number.isInteger(Number(this.teamSize)) || Number(this.teamSize) < 2) {
+        this.toastr$.error("Please set how many players (at least 2) will play per team.");
       } else {
         this.isSetTeamSize = true;
         this.step++;
@@ -240,15 +240,12 @@ export default {
       }
     },
     checkAllTeamNamesAreSet() {
-      this.allTeams.map((team, index) => {
-        if (team.name.trim() == "" && this.allTeams.length > 1) {
-          this.allTeams.splice(index);
-        }
-      });
-      if (this.allTeams.length < 2) {
+      const namedTeams = this.allTeams.filter((team) => team.name.trim() !== "");
+      if (namedTeams.length < 2) {
         this.toastr$.error("A game must have at least 2 teams.");
         return false;
       }
+      this.allTeams = namedTeams;
       return true;
     },
     checkTeamNamesAreUnique() {

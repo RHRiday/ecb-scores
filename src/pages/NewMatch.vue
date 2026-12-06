@@ -111,8 +111,8 @@ export default {
       }
     },
     setTeamSize() {
-      if (!this.teamSize || isNaN(this.teamSize)) {
-        this.toastr$.error("Please set how many players will play per team.");
+      if (!Number.isInteger(Number(this.teamSize)) || Number(this.teamSize) < 2) {
+        this.toastr$.error("Please set how many players (at least 2) will play per team.");
       } else {
         this.isSetTeamSize = true;
         this.step++;
@@ -169,7 +169,7 @@ export default {
       const teamNames = this.playingTeams.filter((team) => {
         return team.name.trim() !== "";
       });
-      if (teamNames.length < 2) {
+      if (teamNames.length < this.playingTeams.length) {
         this.toastr$.error("A game must have at least 2 teams.");
         return false;
       }
@@ -181,7 +181,8 @@ export default {
       );
 
       const hasDuplicate =
-        new Set(lowerCaseTeamNames).size !== this.playingTeams.length;
+        new Set(lowerCaseTeamNames.map((name) => name.trim())).size !==
+        this.playingTeams.length;
       if (hasDuplicate) {
         this.toastr$.error("Set unique team names!");
         return false;

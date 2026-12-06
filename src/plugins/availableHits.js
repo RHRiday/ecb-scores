@@ -89,7 +89,7 @@ const availableHits = [
   },
   {
     show: "3b",
-    run: 2,
+    run: 3,
     isOut: false,
     isRunByBatsman: false,
     isRunByBowler: false,

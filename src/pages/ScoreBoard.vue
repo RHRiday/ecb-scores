@@ -96,7 +96,7 @@
       </div>
       <div aria-details="Switch batter" class="col-auto" v-if="!isMatchWon">
         <button type="button" class="btn btn-primary" @click="switchBatter"
-          :disabled="batters.length < 1 || batsmanInPitch < 2">
+          :disabled="batsmanInPitch.length < 2">
           <button-tooltip :header="'Switch batsman'" :icons="['toggle-on', 'walking']" />
         </button>
       </div>
@@ -151,7 +151,7 @@
               {{ batter.balls }}
             </div>
             <div class="col-3">
-              {{ ((batter.run / batter.balls) * 100).toFixed(2) }}
+              {{ batter.balls ? ((batter.run / batter.balls) * 100).toFixed(2) : "0.00" }}
             </div>
           </div>
           <div class="row my-3 fw-bold border border-dark border-end-0 border-start-0">
@@ -204,7 +204,7 @@
             </div>
             <div class="col-2">{{ bowler.run }}/{{ bowler.wickets }}</div>
             <div class="col-3">
-              {{ ((bowler.run / bowler.balls) * 6).toFixed(2) }}
+              {{ bowler.balls ? ((bowler.run / bowler.balls) * 6).toFixed(2) : "0.00" }}
             </div>
           </div>
         </div>
@@ -227,7 +227,6 @@ export default {
     new Tooltip(document.body, {
       selector: "[data-bs-toggle='tooltip']",
     });
-    this.loadState();
   },
   data() {
     return {
@@ -290,9 +289,9 @@ export default {
             run: this.totalRun(team.name),
           };
         });
-        return teamRuns.reduce((prev, current) =>
-          prev.run > current.run ? prev.teamName : current.teamName
-        );
+        const [a, b] = teamRuns;
+        if (a.run === b.run) return "tie (no winner)";
+        return a.run > b.run ? a.teamName : b.teamName;
       }
     },
   },
@@ -307,6 +306,9 @@ export default {
     },
     refreshForNewMatch() {
       this.playingTeams = JSON.parse(sessionStorage.getItem("playingTeams"));
+      localStorage.setItem("playingTeams", JSON.stringify(this.playingTeams));
+      localStorage.removeItem("scorecard");
+      this.matchOngoing = false;
       this.selectedBattingNow = "";
       this.battingTeam = "";
       this.batters = [];
@@ -388,6 +390,7 @@ export default {
       this.updateBatterRun();
       this.updateBowlerRun();
       this.checkSwitchBatsman();
+      this.checkOverEnd();
       this.checkMatchEnd();
       this.updateState();
       this.selectedScores = [];
@@ -395,9 +398,11 @@ export default {
       document.getElementById("close-set-score").click();
     },
     addDeliveryToScore() {
+      const deliveryId = Date.now() + "-" + this.scoreUpdates.length;
       const hits = this.selectedScores.map((score) => {
         return {
           ...score,
+          deliveryId,
           runBy: this.selectedBatter,
           bowlBy: this.selectedBowler,
           team: this.battingTeam.name,
@@ -442,7 +447,7 @@ export default {
             if (batsman.name == r.runBy) {
               return {
                 ...batsman,
-                outBy: this.selectedBowler,
+                outBy: r.bowlBy,
                 isOut: true,
               };
             } else {
@@ -519,9 +524,6 @@ export default {
     markOnCurrentBatsman(batsman) {
       return this.selectedBatter == batsman ? " *" : "";
     },
-    markOnCurrentBatsman(batsman) {
-      return this.selectedBatter == batsman ? " *" : "";
-    },
     checkSelectableScores(item) {
       return (
         this.selectedScores.includes(item) ||
@@ -551,20 +553,39 @@ export default {
         this.switchBatter();
       }
     },
+    checkOverEnd() {
+      // Strike changes at the end of every over (after a legal delivery).
+      const legalBall = this.selectedScores.some((score) => score.isBall);
+      const balls = this.totalBalls(this.bowlingTeam.name);
+      if (legalBall && balls > 0 && balls % 6 == 0) {
+        this.switchBatter();
+      }
+    },
     switchBatter() {
       let nonStrike = this.batsmanInPitch.find((batter) => {
         return batter.name != this.selectedBatter && !batter.isOut;
       });
-      this.selectedBatter = nonStrike.name;
+      if (nonStrike) {
+        this.selectedBatter = nonStrike.name;
+      }
     },
     undoPrevScore() {
+      if (this.scores.length == 0) {
+        return;
+      }
       this.isMatchWon = false;
-      const popped = this.scores.pop();
+      // Remove every hit that belongs to the last delivery (e.g. "wd" + "4").
+      const lastId = this.scores[this.scores.length - 1].deliveryId;
+      while (
+        this.scores.length &&
+        this.scores[this.scores.length - 1].deliveryId === lastId
+      ) {
+        this.scores.pop();
+      }
+      this.scoreUpdates.pop();
       this.updateBatterRun();
       this.updateBowlerRun();
-      if (popped.isBall) {
-        this.scoreUpdates.pop();
-      }
+      this.updateState();
     },
     totalRun(team) {
       return this.scores
@@ -589,7 +610,8 @@ export default {
       );
     },
     runRate(team) {
-      return (this.totalRun(team) / this.totalBalls(team)) * 6;
+      const balls = this.totalBalls(team);
+      return balls ? (this.totalRun(team) / balls) * 6 : 0;
     },
     updateState() {
       let scorecard = {
@@ -611,7 +633,7 @@ export default {
         this.batters = savedScorecard.batters;
         this.bowlers = savedScorecard.bowlers;
         this.battingTeam = savedScorecard.battingTeam;
-        this.selectedBattingNow = savedScorecard.battingTeam.name;
+        this.selectedBattingNow = savedScorecard.battingTeam?.name ?? "";
         this.selectedBatter = savedScorecard.selectedBatter;
         this.selectedBowler = savedScorecard.selectedBowler;
         this.scores = savedScorecard.scores ?? [];
