@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "deploy": "gh-pages -d dist",
     "predeploy": "vite build",
-    "android:sync": "vite build && cap sync android",
+    "android:sync": "vite build --mode android && cap sync android",
     "android:apk": "npm run android:sync && cd android && .\\gradlew.bat assembleDebug"
   },
   "dependencies": {
