@@ -39,7 +39,11 @@
       <ScoreModal :header="'Choose batters'" :secondButtonClass="'primary'" :modalCondition="battingTeam"
         :tooltipIcons="['walking', 'plus']" v-if="!isMatchWon">
         <template #selectOption>
-          <div class="col-auto d-grid" v-for="(player, index) in battingTeam.players" :key="index">
+          <div class="col-12">
+            <input type="text" class="form-control" v-model="newBatterName"
+              placeholder="New batter name (or pick below)" @keyup.enter="setBatters" />
+          </div>
+          <div class="col-auto d-grid" v-for="(player, index) in battingPlayers" :key="index">
             <button type="button" class="btn" :class="[
               batters.some((batter) => batter.name == player) ||
                 selectedBatter == player
@@ -59,7 +63,11 @@
       <ScoreModal :header="'Choose bowler'" :secondButtonClass="'primary'" :modalCondition="bowlingTeam"
         :tooltipIcons="['person-running', 'baseball-ball']" v-if="!isMatchWon">
         <template #selectOption>
-          <div class="col-auto d-grid" v-for="(player, index) in bowlingTeam.players" :key="index">
+          <div class="col-12">
+            <input type="text" class="form-control" v-model="newBowlerName"
+              placeholder="New bowler name (or pick below)" @keyup.enter="setBowlers" />
+          </div>
+          <div class="col-auto d-grid" v-for="(player, index) in bowlingPlayers" :key="index">
             <button type="button" class="btn" :class="[
               selectedBowler == player ? 'btn-info' : 'btn-outline-secondary',
             ]" @click="selectBowler(player)">
@@ -103,6 +111,11 @@
       <div aria-details="Next match button" class="col-auto">
         <button type="button" class="btn btn-success" v-if="isMatchWon" @click="showMatchResultModal">
           <button-tooltip :header="'Match result'" :icons="['toggle-on', 'forward-step']" />
+        </button>
+      </div>
+      <div aria-details="Export banner" class="col-auto" v-if="isMatchWon">
+        <button type="button" class="btn btn-warning" @click="exportBanner">
+          <button-tooltip :header="'Download scorecard image'" :icons="['image', 'clipboard-list']" />
         </button>
       </div>
       <div aria-details="Export scorecard" class="col-auto">
@@ -221,6 +234,7 @@ import ScoreModal from "../components/ScoreModal.vue";
 import ButtonTooltip from "../components/ButtonTooltip.vue";
 import ConfirmationModal from "../components/ConfirmationModal.vue";
 import _ from "lodash";
+import { exportScorecardImage } from "../plugins/scorecardImage.js";
 export default {
   components: { ScoreModal, ButtonTooltip, ConfirmationModal },
   mounted() {
@@ -240,6 +254,8 @@ export default {
       players: [],
       selectedBatter: "",
       selectedBowler: "",
+      newBatterName: "",
+      newBowlerName: "",
       availableScores: availableHits,
       selectedScores: [],
       scores: [],
@@ -261,6 +277,12 @@ export default {
       } else {
         return "";
       }
+    },
+    battingPlayers() {
+      return (this.battingTeam?.players ?? []).filter((p) => p.trim() !== "");
+    },
+    bowlingPlayers() {
+      return (this.bowlingTeam?.players ?? []).filter((p) => p.trim() !== "");
     },
     batsmanInPitch() {
       return this.batters.filter((batter) => {
@@ -331,7 +353,30 @@ export default {
         (team) => team.name == this.selectedBattingNow
       );
     },
+    savePlayingTeams() {
+      localStorage.setItem("playingTeams", JSON.stringify(this.playingTeams));
+    },
+    // Puts a new player name into the first empty slot of the team.
+    addPlayerToTeam(team, rawName) {
+      const name = rawName.trim();
+      const exists = this.playingTeams.some((t) =>
+        t.players.some((p) => p.trim().toLowerCase() == name.toLowerCase())
+      );
+      if (exists) {
+        this.toastr$.error("A player named '" + name + "' already exists.");
+        return null;
+      }
+      const slot = team.players.findIndex((p) => p.trim() === "");
+      if (slot == -1) {
+        this.toastr$.error("All player slots of " + team.name + " are used.");
+        return null;
+      }
+      team.players[slot] = name;
+      this.savePlayingTeams();
+      return name;
+    },
     selectBatter(player) {
+      this.newBatterName = "";
       if (this.batsmanInPitch.length < 2) {
         this.selectedBatter = player;
       } else {
@@ -339,6 +384,20 @@ export default {
       }
     },
     setBatters() {
+      if (this.newBatterName.trim() !== "") {
+        if (this.batsmanInPitch.length >= 2) {
+          this.toastr$.error("Two batsman already in pitch.");
+          return;
+        }
+        const name = this.addPlayerToTeam(this.battingTeam, this.newBatterName);
+        if (!name) return;
+        this.selectedBatter = name;
+        this.newBatterName = "";
+      }
+      if (!this.selectedBatter) {
+        this.toastr$.error("Choose or type a batter name.");
+        return;
+      }
       if (!this.batters.some((batter) => batter.name == this.selectedBatter)) {
         this.batters.push({
           name: this.selectedBatter,
@@ -358,9 +417,20 @@ export default {
       }
     },
     selectBowler(player) {
+      this.newBowlerName = "";
       this.selectedBowler = player;
     },
     setBowlers() {
+      if (this.newBowlerName.trim() !== "") {
+        const name = this.addPlayerToTeam(this.bowlingTeam, this.newBowlerName);
+        if (!name) return;
+        this.selectedBowler = name;
+        this.newBowlerName = "";
+      }
+      if (!this.selectedBowler) {
+        this.toastr$.error("Choose or type a bowler name.");
+        return;
+      }
       if (!this.bowlers.some((bowler) => bowler.name == this.selectedBowler)) {
         this.bowlers.push({
           name: this.selectedBowler,
@@ -632,7 +702,10 @@ export default {
       if (savedScorecard) {
         this.batters = savedScorecard.batters;
         this.bowlers = savedScorecard.bowlers;
-        this.battingTeam = savedScorecard.battingTeam;
+        this.battingTeam =
+          this.playingTeams?.find(
+            (team) => team.name == savedScorecard.battingTeam?.name
+          ) ?? savedScorecard.battingTeam;
         this.selectedBattingNow = savedScorecard.battingTeam?.name ?? "";
         this.selectedBatter = savedScorecard.selectedBatter;
         this.selectedBowler = savedScorecard.selectedBowler;
@@ -646,6 +719,60 @@ export default {
     },
     showMatchResultModal() {
       this.showMatchResult = true;
+    },
+    resultText() {
+      if (this.wonBy.startsWith("tie")) return "Match tied";
+      const chaser = this.battingTeam;
+      if (this.wonBy == chaser.name) {
+        const outs = this.batters.filter(
+          (b) => b.team == chaser.name && b.isOut
+        ).length;
+        const left = chaser.players.length - 1 - outs;
+        return `${chaser.name} won by ${left} wicket${left == 1 ? "" : "s"}`;
+      }
+      const diff =
+        this.totalRun(this.wonBy) -
+        this.totalRun(
+          this.playingTeams.find((t) => t.name != this.wonBy).name
+        );
+      return `${this.wonBy} won by ${Math.abs(diff)} run${Math.abs(diff) == 1 ? "" : "s"}`;
+    },
+    async exportBanner() {
+      const teams = this.playingTeams.map((team) => {
+        const batters = this.batters.filter((b) => b.team == team.name);
+        return {
+          name: team.name,
+          total: this.totalRun(team.name),
+          wickets: batters.filter((b) => b.isOut).length,
+          overs: this.totalOvers(team.name),
+          extras: this.extraRun(team.name),
+          runRate: this.runRate(team.name).toFixed(2),
+          batters: batters.map((b) => ({
+            label: b.name + (b.isOut ? "" : " *"),
+            run: b.run,
+            balls: b.balls,
+            sr: b.balls ? ((b.run / b.balls) * 100).toFixed(2) : "0.00",
+          })),
+          bowlers: this.bowlers
+            .filter((b) => b.team != team.name)
+            .map((b) => ({
+              name: b.name,
+              overs: Math.floor(b.balls / 6) + "." + (b.balls % 6),
+              run: b.run,
+              wickets: b.wickets,
+              econ: b.balls ? ((b.run / b.balls) * 6).toFixed(2) : "0.00",
+            })),
+        };
+      });
+      try {
+        const message = await exportScorecardImage({
+          result: this.resultText(),
+          teams,
+        });
+        this.toastr$.success(message);
+      } catch (e) {
+        this.toastr$.error("Could not save image: " + (e?.message ?? e));
+      }
     },
     exportToJson() {
       let scorecard = {

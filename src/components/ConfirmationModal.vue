@@ -28,6 +28,12 @@
             </div>
           </div>
         </div>
+        <div class="modal-body" v-if="!hasTrigger && !tounamentNextGame">
+          <p class="mb-2">Save both teams (with their players) to quickly reuse them in future matches?</p>
+          <button type="button" class="btn btn-outline-primary" :disabled="teamsSaved" @click="saveCurrentTeams">
+            {{ teamsSaved ? "Teams saved" : "Save teams" }}
+          </button>
+        </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline-secondary" @click="closeModal">
             Close
@@ -46,6 +52,7 @@
 <script>
 import _ from "lodash";
 import { Modal } from "bootstrap";
+import { saveTeams, clearAppState } from "../plugins/savedTeams.js";
 
 export default {
   emits: ["switch-innings", "next-match", "hide-result"],
@@ -59,6 +66,7 @@ export default {
       tounamentNextGame: false,
       playingTeams: [],
       allTeams: [],
+      teamsSaved: false,
     };
   },
   mounted() {
@@ -86,7 +94,7 @@ export default {
     goNext() {
       if (JSON.parse(localStorage.getItem("hasOngoingMatch"))) {
         this.closeModal();
-        localStorage.clear();
+        clearAppState();
         this.$router.push({
           name: "NewMatch",
         });
@@ -118,6 +126,12 @@ export default {
         this.tounamentNextGame = false;
         this.closeModal();
       }
+    },
+    saveCurrentTeams() {
+      const teams = JSON.parse(localStorage.getItem("playingTeams")) ?? [];
+      saveTeams(teams);
+      this.teamsSaved = true;
+      this.toastr$.success("Teams saved.");
     },
     saveState() {
       localStorage.removeItem("scorecard");

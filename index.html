@@ -4,7 +4,21 @@
 <head>
   <meta charset="UTF-8" />
   <link rel="icon" type="image/svg+xml" href="./public/cricket.svg" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <style>
+    :root {
+      --safe-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+      --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+    }
+    body {
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+    }
+    .offcanvas {
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+    }
+  </style>
   <title>Elakar Cricket Board (ECB)</title>
 </head>
 

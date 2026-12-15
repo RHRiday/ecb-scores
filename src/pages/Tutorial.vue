@@ -3,7 +3,13 @@
         <h3>How to use:</h3>
         <ol class="px-4">
             <li>Open a new match.</li>
-            <li>Enter team names and player names.</li>
+            <li>
+                Enter team names, then the number of players per team.
+                <ul>
+                    <li style="list-style: lower-alpha;">Player names are optional here, you can add them during the match.</li>
+                    <li style="list-style: lower-alpha;">If you have saved teams, pick one from the "Use a saved team..." list to fill in its name and players.</li>
+                </ul>
+            </li>
             <li>Select which team is batting. </li>
             <li>
                 Select batters.
@@ -13,6 +19,7 @@
                 </span>
                 <ul>
                     <li style="list-style: lower-alpha;">You can concurrenctly select 2 batters.</li>
+                    <li style="list-style: lower-alpha;">Pick a player from the list, or type a new name in the box and press Add.</li>
                     <li style="list-style: lower-alpha;">Two batters must be selected to add scores.</li>
                 </ul>
             </li>
@@ -23,7 +30,8 @@
                     <fa-icon icon="baseball-ball" />
                 </span>
                 <ul>
-                    <li style="list-style: lower-alpha;">You must change bowler when it is an over.</li>
+                    <li style="list-style: lower-alpha;">You must change bowler when it is an over (the strike changes automatically).</li>
+                    <li style="list-style: lower-alpha;">Pick a player from the list, or type a new bowler name in the box and press Select.</li>
                     <li style="list-style: lower-alpha;">A bowler must be selected to add scores.</li>
                 </ul>
             </li>
@@ -74,7 +82,26 @@
                     <fa-icon icon="toggle-on" />
                 </span>
             </li>
-            <li>When match is ended select the middle button to view match result and navigate to a new match.</li>
+            <li>When match is ended select the green button to view match result and navigate to a new match.
+                <ul>
+                    <li style="list-style: lower-alpha;">You will be asked if you want to save both teams (with players) to reuse them in a later match.</li>
+                </ul>
+            </li>
+            <li>After the match, download an image banner of the scorecard.
+                <span class="btn btn-warning btn-sm">
+                    <fa-icon icon="image" /> &nbsp;
+                    <fa-icon icon="clipboard-list" />
+                </span>
+                <ul>
+                    <li style="list-style: lower-alpha;">On Android it is saved in the Downloads folder.</li>
+                </ul>
+            </li>
+            <li>You can also download the scoresheet as a json file anytime.
+                <span class="btn btn-info btn-sm">
+                    <fa-icon icon="upload" /> &nbsp;
+                    <fa-icon icon="clipboard-list" />
+                </span>
+            </li>
         </ol>
     </div>
 </template>

@@ -11,6 +11,13 @@
               v-model="playingTeams[index].name" :disabled="isSetTeamNames" />
             <label :for="'team-0' + index + 1">Team #{{ index + 1 }}</label>
           </div>
+          <select class="form-select form-select-sm mb-3" v-if="savedTeams.length && !isSetTeamNames"
+            @change="useSavedTeam(index, $event)">
+            <option value="">Use a saved team...</option>
+            <option v-for="saved in savedTeams" :value="saved.name">
+              {{ saved.name }} ({{ saved.players.length }} players)
+            </option>
+          </select>
         </div>
         <div class="col-md-3 col-lg-2 d-grid">
           <button type="button" class="btn btn-success" @click="setTeamNames" v-if="!isSetTeamNames">
@@ -40,7 +47,7 @@
       </div>
     </div>
     <div class="mb-2" aria-details="Team details" v-if="step >= 3">
-      <h3>Enter player names:</h3>
+      <h3>Enter player names: <small class="text-muted fs-6">(optional, you can add them during the match)</small></h3>
       <div class="row gy-2">
         <div class="col-md-6" v-for="team in playingTeams">
           <Accordion>
@@ -66,6 +73,7 @@
 
 <script>
 import _ from "lodash";
+import { clearAppState, getSavedTeams } from "../plugins/savedTeams.js";
 import Accordion from "../components/Accordion.vue";
 import OngoingConfirmationCard from "../components/OngoingConfirmationCard.vue";
 export default {
@@ -100,6 +108,7 @@ export default {
       ],
       hasOngoingMatch: false,
       hasOngoingTournament: false,
+      savedTeams: getSavedTeams(),
     };
   },
   methods: {
@@ -146,6 +155,18 @@ export default {
         }
       });
     },
+    useSavedTeam(index, event) {
+      const saved = this.savedTeams.find((t) => t.name == event.target.value);
+      event.target.value = "";
+      if (!saved) return;
+      this.playingTeams[index] = { name: saved.name, players: [...saved.players] };
+      if (!this.teamSize) {
+        this.teamSize = Math.max(
+          ...this.playingTeams.map((t) => t.players.length),
+          2
+        );
+      }
+    },
     editTeamNames() {
       this.isSetTeamNames = !this.isSetTeamNames;
       this.step--;
@@ -155,10 +176,7 @@ export default {
       this.step--;
     },
     startGame() {
-      if (
-        this.checkAllTeamMembersAreSet() &&
-        this.checkTeamMembersAreUnique()
-      ) {
+      if (this.checkTeamMembersAreUnique()) {
         this.saveState();
         this.$router.push({
           name: "ScoreBoard",
@@ -213,7 +231,9 @@ export default {
       this.playingTeams.forEach((team) =>
         team.players.forEach((player) => allPlayers.push(player.toLowerCase()))
       );
-      let trimmedAllPlayers = allPlayers.map((player) => player.trim());
+      let trimmedAllPlayers = allPlayers
+        .map((player) => player.trim())
+        .filter((player) => player !== "");
       const hasDuplicate =
         new Set(trimmedAllPlayers).size !== trimmedAllPlayers.length;
       if (hasDuplicate) {
@@ -249,7 +269,7 @@ export default {
       }
     },
     startNew() {
-      localStorage.clear();
+      clearAppState();
       this.step = 1;
     },
   },

@@ -99,6 +99,7 @@
 
 <script>
 import _ from "lodash";
+import { clearAppState } from "../plugins/savedTeams.js";
 import Accordion from "../components/Accordion.vue";
 import OngoingConfirmationCard from "../components/OngoingConfirmationCard.vue";
 export default {
@@ -330,7 +331,7 @@ export default {
       }
     },
     startNew() {
-      localStorage.clear();
+      clearAppState();
       this.step = 1;
     },
   },
