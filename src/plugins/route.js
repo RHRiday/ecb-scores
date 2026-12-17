@@ -3,6 +3,7 @@ import Home from "../pages/Home.vue";
 import NewMatch from "../pages/NewMatch.vue";
 import NewTournament from "../pages/NewTournament.vue";
 import ScoreBoard from "../pages/ScoreBoard.vue";
+import SavedTeams from "../pages/SavedTeams.vue";
 import About from "../pages/About.vue";
 import Tutorial from "../pages/Tutorial.vue";
 
@@ -37,6 +38,14 @@ const routes = [
     component: ScoreBoard,
     meta: {
       title: "Scoreboard",
+    },
+  },
+  {
+    path: "/saved-teams",
+    name: "SavedTeams",
+    component: SavedTeams,
+    meta: {
+      title: "Saved Teams",
     },
   },
   {

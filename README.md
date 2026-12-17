@@ -6,7 +6,7 @@ Checkout demo application [here](https://rhriday.github.io/ecb-scores/).
 ## Features
 - Score single matches and tournaments, ball by ball, with live batting and bowling scorecards.
 - Player names are optional at setup. Add batters and bowlers by name as the match goes.
-- Save teams (with players) after a match and reuse them when starting a new one.
+- Save teams (with players) after a match and reuse them when starting a new one. Review, edit or delete them from the "Saved Teams" page.
 - Undo the last delivery, switch innings, automatic strike change at the end of an over.
 - Export an image banner of the finished scorecard (saved in the Downloads folder on Android) or a json scoresheet.
 

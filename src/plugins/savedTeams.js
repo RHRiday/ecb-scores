@@ -33,3 +33,7 @@ export function clearAppState() {
   localStorage.clear();
   if (saved) localStorage.setItem(KEY, saved);
 }
+
+export function writeSavedTeams(teams) {
+  localStorage.setItem(KEY, JSON.stringify(teams));
+}
