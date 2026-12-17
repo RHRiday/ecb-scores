@@ -4,7 +4,7 @@
             <img src="./../../public/cricket.svg" width="72" alt="ECB" class="mb-2" />
             <h2 class="fw-bold mb-1">Elakar Cricket Board</h2>
             <p class="text-muted">A solution to keep track of scorecards in gully cricket!</p>
-            <span class="badge bg-dark mb-3">Version 1.2.1</span>
+            <span class="badge bg-dark mb-3">Version 2.3.1</span>
             <p class="mb-0">Contact developer:
                 <fa-icon :icon="['fab', 'github']" />
                 /

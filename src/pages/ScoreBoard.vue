@@ -447,6 +447,16 @@ export default {
     },
     savePlayingTeams() {
       localStorage.setItem("playingTeams", JSON.stringify(this.playingTeams));
+      // In a tournament, keep the full team list in sync so names added
+      // during this match are available for the next ones.
+      const tournamentTeams = JSON.parse(localStorage.getItem("tournamentTeams"));
+      if (tournamentTeams) {
+        this.playingTeams.forEach((played) => {
+          const team = tournamentTeams.find((t) => t.name == played.name);
+          if (team) team.players = [...played.players];
+        });
+        localStorage.setItem("tournamentTeams", JSON.stringify(tournamentTeams));
+      }
     },
     // Puts a new player name into the first empty slot of the team.
     addPlayerToTeam(team, rawName) {

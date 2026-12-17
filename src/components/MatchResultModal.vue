@@ -10,12 +10,15 @@
         <NextMatchSetup v-if="choosingNextMatch" @start="startNextMatch" />
         <div class="modal-body" v-else>
           <p class="mb-2 text-dark">Save both teams (with their players) to quickly reuse them in future matches?</p>
-          <button type="button" class="btn btn-outline-primary" :disabled="teamsSaved" @click="saveCurrentTeams">
-            {{ teamsSaved ? "Teams saved" : "Save teams" }}
-          </button>
-          <button type="button" class="btn btn-outline-info ms-2" @click="$emit('export-json')">
-            <fa-icon icon="upload" /> Download scoresheet
-          </button>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-outline-primary flex-fill" :disabled="teamsSaved"
+              @click="saveCurrentTeams">
+              {{ teamsSaved ? "Teams saved" : "Save teams" }}
+            </button>
+            <button type="button" class="btn btn-outline-info flex-fill" @click="$emit('export-json')">
+              <fa-icon icon="upload" /> Download scoresheet
+            </button>
+          </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline-secondary" @click="closeModal">

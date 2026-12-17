@@ -7,27 +7,36 @@
     </button> -->
     <div class="mb-2" aria-details="Team names" v-if="step >= 1">
       <h3>Enter team names:</h3>
-      <div class="row">
-        <div v-for="(team, teamIndex) in allTeams" class="col-md-6" :class="'col-' +
-          (teamIndex + 1 != allTeams.length || isSetTeamNames ? '12' : '9')
-          ">
-          <div class="form-floating mb-3">
-            <input type="text" class="form-control" :id="'team-' + teamIndex + 1" placeholder="Rakib's team"
-              v-model="allTeams[teamIndex].name" :disabled="isSetTeamNames" />
-            <label :for="'team-' + teamIndex + 1">Team #{{ teamIndex + 1 }}</label>
+      <div class="row gy-2">
+        <div v-for="(team, teamIndex) in allTeams" class="col-md-6" :key="teamIndex">
+          <div class="d-flex gap-2 align-items-stretch">
+            <div class="form-floating flex-grow-1">
+              <input type="text" class="form-control" :id="'team-' + teamIndex + 1" placeholder="Rakib's team"
+                v-model="allTeams[teamIndex].name" :disabled="isSetTeamNames" />
+              <label :for="'team-' + teamIndex + 1">Team #{{ teamIndex + 1 }}</label>
+            </div>
+            <button type="button" class="btn btn-outline-danger" v-if="!isSetTeamNames && allTeams.length > 2"
+              @click="removeTeam(teamIndex)" title="Remove team">
+              &times;
+            </button>
           </div>
+          <select class="form-select form-select-sm mt-1" v-if="savedTeams.length && !isSetTeamNames"
+            @change="useSavedTeam(teamIndex, $event)">
+            <option value="">Use a saved team...</option>
+            <option v-for="saved in savedTeams" :value="saved.name">
+              {{ saved.name }} ({{ saved.players.length }} players)
+            </option>
+          </select>
         </div>
-        <div class="col-3 text-end" v-if="!isSetTeamNames">
-          <button class="btn btn-lg btn-outline-info">
-            <fa-icon icon="plus" title="Add more" @click="addIntoTeams" />
+        <div class="col-12 d-flex flex-wrap gap-2">
+          <button type="button" class="btn btn-outline-info" @click="addIntoTeams" v-if="!isSetTeamNames">
+            <fa-icon icon="plus" /> Add team
           </button>
-        </div>
-        <div class="col-md-3 mt-2 col-lg-2 d-grid">
-          <button type="button" class="btn btn-success" @click="setTeamNames" v-if="!isSetTeamNames">
+          <button type="button" class="btn btn-success flex-fill" @click="setTeamNames" v-if="!isSetTeamNames">
             Set teams
           </button>
           <button type="button" class="btn btn-secondary" @click="editTeamNames" v-else>
-            <fa-icon icon="pen-to-square" />
+            <fa-icon icon="pen-to-square" /> Edit teams
           </button>
         </div>
       </div>
@@ -50,7 +59,7 @@
       </div>
     </div>
     <div class="mb-2" aria-details="Team details" v-if="step >= 3">
-      <h3>Enter player names:</h3>
+      <h3>Enter player names <small class="text-muted fs-6">(optional, you can add them during the match)</small>:</h3>
       <div class="row gy-2">
         <div v-for="team in allTeams" class="col-md-6">
           <Accordion>
@@ -104,7 +113,7 @@
 
 <script>
 import _ from "lodash";
-import { clearAppState } from "../plugins/savedTeams.js";
+import { clearAppState, getSavedTeams } from "../plugins/savedTeams.js";
 import Accordion from "../components/Accordion.vue";
 import OngoingConfirmationCard from "../components/OngoingConfirmationCard.vue";
 export default {
@@ -134,10 +143,15 @@ export default {
           name: "",
           players: [],
         },
+        {
+          name: "",
+          players: [],
+        },
       ],
       playingTeams: [],
       hasOngoingMatch: false,
       hasOngoingTournament: false,
+      savedTeams: getSavedTeams(),
     };
   },
   methods: {
@@ -146,6 +160,21 @@ export default {
         name: "",
         players: [],
       });
+    },
+    removeTeam(index) {
+      this.allTeams.splice(index, 1);
+    },
+    useSavedTeam(index, event) {
+      const saved = this.savedTeams.find((t) => t.name == event.target.value);
+      event.target.value = "";
+      if (!saved) return;
+      this.allTeams[index] = { name: saved.name, players: [...saved.players] };
+      if (!this.teamSize) {
+        this.teamSize = Math.max(
+          ...this.allTeams.map((t) => t.players.length),
+          2
+        );
+      }
     },
     setTeamNames() {
       if (this.checkAllTeamNamesAreSet() && this.checkTeamNamesAreUnique()) {
@@ -194,10 +223,7 @@ export default {
       });
     },
     startTournament() {
-      if (
-        this.checkAllTeamMembersAreSet() &&
-        this.checkTeamMembersAreUnique()
-      ) {
+      if (this.checkTeamMembersAreUnique()) {
         this.step++;
         this.hasTournamentBegun = true;
         this.playingTeams = [
@@ -270,31 +296,14 @@ export default {
       }
       return true;
     },
-    checkAllTeamMembersAreSet() {
-      let allPlayers = [];
-      let trimmedAllPlayers = [];
-      this.allTeams.forEach((team) =>
-        team.players.forEach((player) => {
-          allPlayers.push(player.toLowerCase());
-          if (player.trim() != "") {
-            trimmedAllPlayers.push(player.toLowerCase());
-          }
-        })
-      );
-
-      const isLeftEmpty = trimmedAllPlayers.length != allPlayers.length;
-      if (isLeftEmpty) {
-        this.toastr$.error("Must entry all team players.");
-        return false;
-      }
-      return true;
-    },
     checkTeamMembersAreUnique() {
       let allPlayers = [];
       this.allTeams.forEach((team) =>
         team.players.forEach((player) => allPlayers.push(player.toLowerCase()))
       );
-      let trimmedAllPlayers = allPlayers.map((player) => player.trim());
+      let trimmedAllPlayers = allPlayers
+        .map((player) => player.trim())
+        .filter((player) => player !== "");
       const hasDuplicate =
         new Set(trimmedAllPlayers).size !== trimmedAllPlayers.length;
       if (hasDuplicate) {
