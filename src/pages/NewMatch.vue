@@ -61,6 +61,11 @@
             </template>
           </Accordion>
         </div>
+        <div class="col-12">
+          <label class="form-label fw-semibold" for="max-overs">Overs per innings</label>
+          <input type="number" min="1" step="1" id="max-overs" class="form-control" placeholder="For example: 10"
+            v-model.number="maxOvers" @input="saveState" />
+        </div>
         <div class="col-md-3 col-lg-2 d-grid my-2">
           <button type="button" class="btn btn-outline-success" @click="startGame">
             Begin game
@@ -96,6 +101,7 @@ export default {
       isSetTeamNames: false,
       isSetTeamSize: false,
       teamSize: null,
+      maxOvers: null,
       playingTeams: [
         {
           name: "",
@@ -176,12 +182,22 @@ export default {
       this.step--;
     },
     startGame() {
+      if (!this.checkMaxOvers()) {
+        return;
+      }
       if (this.checkTeamMembersAreUnique()) {
         this.saveState();
         this.$router.push({
           name: "ScoreBoard",
         });
       }
+    },
+    checkMaxOvers() {
+      if (!Number.isInteger(this.maxOvers) || this.maxOvers < 1) {
+        this.toastr$.error("Set the number of overs per innings.");
+        return false;
+      }
+      return true;
     },
     checkAllTeamNamesAreSet() {
       const teamNames = this.playingTeams.filter((team) => {
@@ -246,6 +262,7 @@ export default {
       sessionStorage.setItem("hasOngoingMatch", JSON.stringify(true));
       sessionStorage.setItem("playingTeams", JSON.stringify(this.playingTeams));
       sessionStorage.setItem("teamSize", JSON.stringify(this.teamSize));
+      sessionStorage.setItem("maxOvers", JSON.stringify(this.maxOvers));
       sessionStorage.removeItem("hasOngoingTournament");
     },
     loadState() {
@@ -260,6 +277,7 @@ export default {
           this.isSetTeamNames = true;
           this.step = 2;
         }
+        this.maxOvers = JSON.parse(sessionStorage.getItem("maxOvers"));
         const savedTeamSize = JSON.parse(sessionStorage.getItem("teamSize"));
         if (savedTeamSize) {
           this.teamSize = savedTeamSize;

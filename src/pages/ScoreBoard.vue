@@ -1,171 +1,187 @@
 <template>
   <div class="container mt-3">
-    <div class="score-hero" v-if="battingTeam">
-      <div class="meta text-uppercase">
-        {{ isTargetSet ? "2nd innings" : "1st innings" }} &middot; {{ battingTeam.name }} batting
-      </div>
-      <div class="my-1">
-        <span class="runs">{{ totalRun(battingTeam.name) }}</span><span class="wkts">/{{ wicketsFallen }}</span>
-      </div>
-      <div class="meta">
-        Overs {{ totalOvers(battingTeam.name) }}<span v-if="maxOvers"> / {{ maxOvers }}</span>
-        &middot; Run rate {{ runRate(battingTeam.name).toFixed(2) }}
-      </div>
-      <div class="chase" v-if="isTargetSet && !isMatchWon">
-        Target {{ target }} &middot; need {{ Math.max(target - totalRun(battingTeam.name), 0) }} from {{ ballsLeft }}
-        balls
-      </div>
-      <div class="chase" v-if="isMatchWon">{{ resultText() }}</div>
-      <div class="d-flex flex-wrap gap-1 mt-3" v-if="scoreUpdates.length">
-        <span v-for="(ball, i) in reversedScoreUpdates.slice(0, 8)" :key="i" class="ball"
-          :class="{ four: ball.includes('4') || ball.includes('6'), out: ball.split(' ').some((b) => b == 'w' || b == 'ro') }">{{ ball }}</span>
-      </div>
-    </div>
-    <div class="mb-3" aria-details="Overs">
-      <h3>Overs per innings</h3>
-      <div class="row">
-        <div class="col-md-3 col-lg-2">
-          <input type="number" min="1" step="1" class="form-control" placeholder="For example: 10"
-            v-model.number="maxOvers" :disabled="battingTeam != ''" />
-        </div>
-      </div>
-    </div>
-    <div class="mb-2" aria-details="Toss">
-      <h3>Batting team<span v-if="!battingTeam">?</span></h3>
-      <div class="row gy-2">
-        <template v-for="(team, index) in playingTeams" :key="index">
-          <div class="col-md-3 col-lg-2 d-grid" v-if="battingTeam == '' || battingTeam.name == team.name">
-            <button type="button" class="btn" :class="{
-              'btn-info':
-                selectedBattingNow == team.name && battingTeam == '',
-              'btn-success': battingTeam.name == team.name,
-              'btn-outline-secondary': selectedBattingNow != team.name,
-            }" @click="selectedBattingNow = team.name" :disabled="battingTeam != ''">
-              {{ team.name }}
-              <fa-icon v-if="battingTeam.name == team.name" icon="earth-africa" />
-            </button>
-          </div>
-        </template>
-        <div class="col-md-3 col-lg-2 d-grid">
-          <button type="button" class="btn btn-success" @click="setBattingTeam" v-if="!battingTeam"
-            :disabled="selectedBattingNow == ''">
-            <fa-icon icon="check" />
+    <div class="score-hero">
+      <!-- Toss: choose the batting team -->
+      <template v-if="!battingTeam">
+        <div class="meta text-uppercase">Toss</div>
+        <div class="h5 mb-3">Who is batting first?</div>
+        <div class="d-flex flex-wrap gap-2">
+          <button type="button" class="btn toss-choice" v-for="(team, index) in playingTeams" :key="index"
+            :class="{ active: selectedBattingNow == team.name }" @click="selectedBattingNow = team.name">
+            {{ team.name }}
           </button>
-          <button type="button" class="btn btn-secondary" @click="battingTeam = ''" v-if="battingTeam && !matchOngoing">
+        </div>
+        <button type="button" class="btn hero-btn primary w-100 mt-3" @click="setBattingTeam"
+          :disabled="selectedBattingNow == ''">
+          <fa-icon icon="check" /> Start innings
+        </button>
+      </template>
+
+      <!-- Live score -->
+      <template v-else>
+        <div class="d-flex justify-content-between align-items-center">
+          <div class="meta text-uppercase">
+            {{ isTargetSet ? "2nd innings" : "1st innings" }} &middot;
+            <span class="fw-bold badge bg-success">{{ battingTeam.name }}</span>
+          </div>
+          <button type="button" class="btn hero-btn btn-sm" @click="battingTeam = ''" v-if="!matchOngoing"
+            title="Change batting team">
             <fa-icon icon="pen-to-square" />
           </button>
-          <ConfirmationModal :hasTrigger="true" header="Confirm switch innings?" @switch-innings="switchInnings"
-            v-if="battingTeam && !isTargetSet && matchOngoing" />
-          <button type="button" class="btn btn-danger" @click="endMatch" v-if="isTargetSet && !isMatchWon">
-            End match
+        </div>
+        <div class="my-1">
+          <span class="runs">{{ totalRun(battingTeam.name) }}</span><span class="wkts">/{{ wicketsFallen }}</span>
+        </div>
+        <div class="meta">
+          Overs {{ totalOvers(battingTeam.name) }}<span v-if="maxOvers"> / {{ maxOvers }}</span>
+          &middot; Run rate {{ runRate(battingTeam.name).toFixed(2) }}
+        </div>
+        <div class="chase" v-if="isTargetSet && !isMatchWon">
+          Target {{ target }} &middot; need {{ Math.max(target - totalRun(battingTeam.name), 0) }}<span v-if="maxOvers">
+            from {{ ballsLeft }} balls</span>
+        </div>
+        <div class="chase" v-if="isMatchWon">{{ resultText() }}</div>
+        <div class="d-flex flex-wrap gap-1 mt-3" v-if="scoreUpdates.length">
+          <span v-for="(ball, i) in reversedScoreUpdates.slice(0, 8)" :key="i" class="ball"
+            :class="{ four: ball.includes('4') || ball.includes('6'), out: ball.split(' ').some((b) => b == 'w' || b == 'ro') }">{{
+              ball }}</span>
+        </div>
+
+        <!-- Innings / match actions -->
+        <div class="hero-actions">
+          <ConfirmationModal header="Confirm switch innings?" confirmLabel="Switch" triggerLabel="Switch innings"
+            triggerIcon="forward-step" triggerClass="btn hero-btn primary" @confirm="switchInnings"
+            v-if="!isTargetSet && matchOngoing" />
+          <ConfirmationModal header="End the match?"
+            message="End the match now and calculate the result? You can resume it afterwards if this was a mistake."
+            triggerLabel="End match" triggerIcon="toggle-on" triggerClass="btn hero-btn danger"
+            confirmLabel="End match" confirmClass="btn-danger" @confirm="endMatch"
+            v-if="isTargetSet && !isMatchWon" />
+          <template v-if="isMatchWon">
+            <button type="button" class="btn hero-btn primary" @click="showMatchResultModal">
+              <fa-icon icon="forward-step" /> Match result
+            </button>
+            <button type="button" class="btn hero-btn" @click="resumeMatch" v-if="endedManually">
+              <fa-icon icon="rotate-left" /> Resume match
+            </button>
+          </template>
+        </div>
+      </template>
+      <MatchResultModal @next-match="refreshForNewMatch" @export-json="exportToJson" @hide-result="() => showMatchResult = false"
+        :header="resultText()" v-if="showMatchResult" />
+    </div>
+    <div aria-details="Match functions" v-if="battingTeam">
+      <h3>Match Functions:</h3>
+      <div class="functions-grid" v-if="!scoringClosed">
+        <div class="fn-left">
+              <ScoreModal :header="'Set score'" :secondButtonClass="'warning'" :modalCondition="canSetScore"
+                :tooltipIcons="['pen', 'clipboard-list']" tile label="Set score">
+                <template #selectOption>
+                  <div class="col-auto d-grid" v-for="(item, index) in availableScores" :key="index">
+                    <button type="button" class="btn btn-dark" @click="addScore(item)" :disabled="checkSelectableScores(item)">
+                      {{ item.show }}
+                    </button>
+                  </div>
+                </template>
+                <template #setOptions>
+                  <div class="w-100 selected-scores">
+                    <span class="small text-muted me-1">Selected:</span>
+                    <span v-for="(item, i) in selectedScores" :key="i" class="badge bg-dark me-1">{{ item.show }}</span>
+                    <span v-if="!selectedScores.length" class="small text-muted">none</span>
+                  </div>
+                  <button type="button" class="btn btn-danger" @click="undoScore">
+                    <fa-icon icon="rotate-left" /> Undo
+                  </button>
+                  <button type="button" class="btn btn-primary" @click="setScore" :disabled="batsmanInPitch.length != 2">
+                    <fa-icon icon="plus" /> Add
+                  </button>
+                </template>
+              </ScoreModal>
+          <button type="button" class="btn btn-danger fn-undo" @pointerdown="pressStart" @pointerup="pressEnd"
+            @pointerleave="pressEnd" @pointercancel="pressEnd" @contextmenu.prevent @click="undoClick">
+            <fa-icon icon="rotate-left" /> &nbsp; <fa-icon icon="clipboard-list" />
           </button>
-          <ConfirmationModal @next-match="refreshForNewMatch" @hide-result="() => showMatchResult = false"
-            :header="resultText()" v-if="showMatchResult" />
+        </div>
+        <div class="fn-right">
+              <ScoreModal :header="'Choose batters'" :secondButtonClass="'primary'" :modalCondition="battingTeam"
+                :tooltipIcons="['walking', 'plus']" tile label="Add batters">
+                <template #selectOption>
+                  <div class="col-12">
+                    <input type="text" class="form-control" v-model="newBatterName"
+                      placeholder="New batter name (or pick below)" @keyup.enter="setBatters" />
+                  </div>
+                  <div class="col-auto d-grid" v-for="(player, index) in battingPlayers" :key="index">
+                    <button type="button" class="btn" :class="[
+                      batters.some((batter) => batter.name == player) ||
+                        selectedBatter == player
+                        ? 'btn-info'
+                        : 'btn-outline-secondary',
+                    ]" :disabled="batters.some((batter) => batter.name == player)" @click="selectBatter(player)">
+                      {{ player }}
+                    </button>
+                  </div>
+                </template>
+                <template #setOptions>
+                  <button type="button" class="btn btn-primary" @click="setBatters">
+                    <fa-icon icon="circle-plus" /> Add
+                  </button>
+                </template>
+              </ScoreModal>
+              <ScoreModal :header="'Choose bowler'" :secondButtonClass="'primary'" :modalCondition="bowlingTeam"
+                :tooltipIcons="['person-running', 'baseball-ball']" tile label="Select bowler">
+                <template #selectOption>
+                  <div class="col-12">
+                    <input type="text" class="form-control" v-model="newBowlerName"
+                      placeholder="New bowler name (or pick below)" @keyup.enter="setBowlers" />
+                  </div>
+                  <div class="col-auto d-grid" v-for="(player, index) in bowlingPlayers" :key="index">
+                    <button type="button" class="btn" :class="[
+                      selectedBowler == player ? 'btn-info' : 'btn-outline-secondary',
+                    ]" @click="selectBowler(player)">
+                      {{ player }}
+                    </button>
+                  </div>
+                </template>
+                <template #setOptions><button type="button" class="btn btn-primary" @click="setBowlers">
+                    <fa-icon icon="check" /> Select
+                  </button></template>
+              </ScoreModal>
+          <div class="fn-wrap">
+            <button type="button" class="btn fn-btn btn-secondary" @click="switchBatter"
+              :disabled="batsmanInPitch.length < 2">
+              <span class="fn-label">Switch batsman</span>
+              <span class="fn-icons"><fa-icon icon="toggle-on" /> &nbsp; <fa-icon icon="walking" /></span>
+            </button>
+          </div>
         </div>
       </div>
-    </div>
-    <div class="row mb-2 gy-2 justify-content-around" aria-details="Match functions" v-if="battingTeam">
-      <h3 class="col-12">Functions:</h3>
-      <ScoreModal :header="'Choose batters'" :secondButtonClass="'primary'" :modalCondition="battingTeam"
-        :tooltipIcons="['walking', 'plus']" v-if="!scoringClosed">
-        <template #selectOption>
-          <div class="col-12">
-            <input type="text" class="form-control" v-model="newBatterName"
-              placeholder="New batter name (or pick below)" @keyup.enter="setBatters" />
-          </div>
-          <div class="col-auto d-grid" v-for="(player, index) in battingPlayers" :key="index">
-            <button type="button" class="btn" :class="[
-              batters.some((batter) => batter.name == player) ||
-                selectedBatter == player
-                ? 'btn-info'
-                : 'btn-outline-secondary',
-            ]" :disabled="batters.some((batter) => batter.name == player)" @click="selectBatter(player)">
-              {{ player }}
-            </button>
-          </div>
-        </template>
-        <template #setOptions>
-          <button type="button" class="btn btn-primary" @click="setBatters">
-            <fa-icon icon="circle-plus" /> Add
+      <div class="d-flex gap-2" v-else>
+        <button type="button" class="btn btn-danger fn-undo flex-fill" @pointerdown="pressStart" @pointerup="pressEnd"
+            @pointerleave="pressEnd" @pointercancel="pressEnd" @contextmenu.prevent @click="undoClick">
+            <fa-icon icon="rotate-left" /> &nbsp; <fa-icon icon="clipboard-list" />
           </button>
-        </template>
-      </ScoreModal>
-      <ScoreModal :header="'Choose bowler'" :secondButtonClass="'primary'" :modalCondition="bowlingTeam"
-        :tooltipIcons="['person-running', 'baseball-ball']" v-if="!scoringClosed">
-        <template #selectOption>
-          <div class="col-12">
-            <input type="text" class="form-control" v-model="newBowlerName"
-              placeholder="New bowler name (or pick below)" @keyup.enter="setBowlers" />
-          </div>
-          <div class="col-auto d-grid" v-for="(player, index) in bowlingPlayers" :key="index">
-            <button type="button" class="btn" :class="[
-              selectedBowler == player ? 'btn-info' : 'btn-outline-secondary',
-            ]" @click="selectBowler(player)">
-              {{ player }}
-            </button>
-          </div>
-        </template>
-        <template #setOptions><button type="button" class="btn btn-primary" @click="setBowlers">
-            <fa-icon icon="check" /> Select
-          </button></template>
-      </ScoreModal>
-      <ScoreModal :header="'Set score'" :secondButtonClass="'warning'" :modalCondition="canSetScore"
-        :tooltipIcons="['pen', 'clipboard-list']" v-if="!scoringClosed">
-        <template #selectOption>
-          <div class="col-auto d-grid" v-for="(item, index) in availableScores" :key="index">
-            <button type="button" class="btn btn-dark" @click="addScore(item)" :disabled="checkSelectableScores(item)">
-              {{ item.show }}
-            </button>
-          </div>
-        </template>
-        <template #setOptions>
-          <button type="button" class="btn btn-danger" @click="undoScore">
-            <fa-icon icon="rotate-left" /> Undo
-          </button>
-          <button type="button" class="btn btn-primary" @click="setScore" :disabled="batsmanInPitch.length != 2">
-            <fa-icon icon="plus" /> Add
-          </button>
-        </template>
-      </ScoreModal>
-      <div aria-details="Undo previous" class="col-auto">
-        <button type="button" class="btn btn-danger" @click="undoPrevScore">
-          <button-tooltip :header="'Undo last score'" :icons="['rotate-left', 'clipboard-list']" />
+        <button type="button" class="btn btn-warning flex-fill" @click="exportBanner" v-if="isMatchWon">
+          <fa-icon icon="image" /> Scorecard image
         </button>
       </div>
-      <div aria-details="Switch batter" class="col-auto" v-if="!scoringClosed">
-        <button type="button" class="btn btn-primary" @click="switchBatter"
-          :disabled="batsmanInPitch.length < 2">
-          <button-tooltip :header="'Switch batsman'" :icons="['toggle-on', 'walking']" />
-        </button>
-      </div>
-      <div aria-details="Next match button" class="col-auto">
-        <button type="button" class="btn btn-success" v-if="isMatchWon" @click="showMatchResultModal">
-          <button-tooltip :header="'Match result'" :icons="['toggle-on', 'forward-step']" />
-        </button>
-      </div>
-      <div aria-details="Export banner" class="col-auto" v-if="isMatchWon">
-        <button type="button" class="btn btn-warning" @click="exportBanner">
-          <button-tooltip :header="'Download scorecard image'" :icons="['image', 'clipboard-list']" />
-        </button>
-      </div>
-      <div aria-details="Export scorecard" class="col-auto">
-        <button type="button" class="btn btn-info" @click="exportToJson">
-          <button-tooltip :header="'Download scoresheet'" :icons="['upload', 'clipboard-list']" />
-        </button>
-      </div>
+      <button type="button" class="btn btn-warning w-100 mt-2" @click="exportBanner" v-if="isMatchWon && !scoringClosed">
+        <fa-icon icon="image" /> Scorecard image
+      </button>
     </div>
     <div class="mb-2" aria-details="Scorecard" v-if="matchOngoing && showScorecard">
       <h3 class="my-2">Scorecard:</h3>
       <ul class="nav nav-tabs" role="tablist">
-        <li class="nav-item col-6 col-md-auto" v-for="(team, teamN) in playingTeams" :key="teamN">
+        <li class="nav-item team-tab" v-for="(team, teamN) in orderedTeams" :key="team.name">
           <button type="button" role="tab" class="nav-link w-100" data-bs-toggle="tab"
+            :class="{ active: teamN == 0 }" :style="{ fontSize: tabFontSize(team.name) }"
             :data-bs-target="'#' + $_.kebabCase(team.name) + '_scorecard'">
             {{ team.name }}
           </button>
         </li>
       </ul>
       <div class="tab-content">
-        <div v-for="(team, teamN) in playingTeams" :key="teamN" class="tab-pane fade py-3"
+        <div v-for="(team, teamN) in orderedTeams" :key="team.name" class="tab-pane fade py-3"
+          :class="{ 'show active': teamN == 0 }"
           :id="$_.kebabCase(team.name) + '_scorecard'">
           <div class="row fw-bold">
             <div class="col-1">#</div>
@@ -198,30 +214,23 @@
             </div>
           </div>
           <div class="row my-3 fw-bold border border-dark border-end-0 border-start-0">
-            <div class="col-5">
+            <div class="col-4">
               Extras:
               {{ extraRun(team.name) }}
             </div>
             <div class="col-2">Runs</div>
-            <div class="col-2">Overs</div>
-            <div class="col-3">Run Rate</div>
-            <div class="col-5">Total</div>
+            <div class="col-3">Overs</div>
+            <div class="col-3">R/Rate</div>
+            <div class="col-4">Total</div>
             <div class="col-2">
               {{ totalRun(team.name) }}
             </div>
-            <div class="col-2">
+            <div class="col-3">
               {{ totalOvers(team.name) }}
             </div>
             <div class="col-3">
               {{ runRate(team.name).toFixed(2) }}
             </div>
-            <h6 v-if="scoreUpdates.length > 0" class="col-12 d-flex align-items-center my-2" style="gap: 0.5rem">
-              <span class="flex-shrink-0">Ball by ball:</span>
-              <span class="overflow-auto d-flex" style="gap: 0.5rem">
-                <span v-for="lastBall in reversedScoreUpdates" class="badge bg-dark flex-shrink-0">{{ lastBall }}
-                </span>
-              </span>
-            </h6>
           </div>
           <div class="row fw-bold">
             <div class="col-1">#</div>
@@ -263,11 +272,11 @@ import { saveAs } from "file-saver";
 import ScoreModal from "../components/ScoreModal.vue";
 import ButtonTooltip from "../components/ButtonTooltip.vue";
 import ConfirmationModal from "../components/ConfirmationModal.vue";
+import MatchResultModal from "../components/MatchResultModal.vue";
 import _ from "lodash";
-import { Dialog } from "@capacitor/dialog";
 import { exportScorecardImage } from "../plugins/scorecardImage.js";
 export default {
-  components: { ScoreModal, ButtonTooltip, ConfirmationModal },
+  components: { ScoreModal, ButtonTooltip, ConfirmationModal, MatchResultModal },
   mounted() {
     new Tooltip(document.body, {
       selector: "[data-bs-toggle='tooltip']",
@@ -286,6 +295,9 @@ export default {
       selectedBatter: "",
       selectedBowler: "",
       maxOvers: null,
+      endedManually: false,
+      longPressed: false,
+      pressTimer: null,
       newBatterName: "",
       newBowlerName: "",
       availableScores: availableHits,
@@ -357,6 +369,15 @@ export default {
     scoringClosed() {
       return this.isMatchWon || this.firstInningsDone;
     },
+    // The team that batted first is always shown on the left.
+    orderedTeams() {
+      if (!this.battingTeam) return this.playingTeams;
+      const firstBat = this.isTargetSet ? this.bowlingTeam : this.battingTeam;
+      return [
+        firstBat,
+        ...this.playingTeams.filter((t) => t.name != firstBat.name),
+      ];
+    },
     wicketsFallen() {
       return this.batters.filter(
         (b) => b.team == this.battingTeam.name && b.isOut
@@ -396,6 +417,8 @@ export default {
     },
     refreshForNewMatch() {
       this.playingTeams = JSON.parse(sessionStorage.getItem("playingTeams"));
+      this.maxOvers = JSON.parse(sessionStorage.getItem("maxOvers")) ?? this.maxOvers;
+      localStorage.setItem("maxOvers", JSON.stringify(this.maxOvers));
       localStorage.setItem("playingTeams", JSON.stringify(this.playingTeams));
       localStorage.removeItem("scorecard");
       this.matchOngoing = false;
@@ -412,13 +435,10 @@ export default {
       this.showScorecard = false;
       this.isTargetSet = false;
       this.isMatchWon = false;
+      this.endedManually = false;
       this.showMatchResult = false;
     },
     setBattingTeam() {
-      if (!Number.isInteger(this.maxOvers) || this.maxOvers < 1) {
-        this.toastr$.error("Set the number of overs per innings first.");
-        return;
-      }
       this.selectedBatter = "";
       this.selectedBowler = "";
       this.battingTeam = this.playingTeams.find(
@@ -652,17 +672,51 @@ export default {
         this.toastr$.info("Innings complete. Switch innings to continue.");
       }
     },
-    async endMatch() {
-      const { value } = await Dialog.confirm({
-        title: "End match",
-        message: "End the match now and calculate the result?",
-        okButtonTitle: "End match",
-        cancelButtonTitle: "Cancel",
-      });
-      if (value) {
-        this.isMatchWon = true;
-        this.updateState();
+    tabFontSize(name) {
+      // Both team tabs share one row, so shrink long names to fit.
+      const len = name.length;
+      if (len <= 9) return "1rem";
+      if (len <= 12) return "0.9rem";
+      if (len <= 16) return "0.8rem";
+      if (len <= 20) return "0.7rem";
+      return "0.62rem";
+    },
+    pressStart(event) {
+      // Long press (1s) shows the button's tooltip.
+      const el = event.currentTarget;
+      this.longPressed = false;
+      clearTimeout(this.pressTimer);
+      this.pressTimer = setTimeout(() => {
+        this.longPressed = true;
+        const tip = Tooltip.getOrCreateInstance(el, {
+          title: "Undo last score",
+          trigger: "manual",
+          placement: "top",
+        });
+        tip.show();
+        setTimeout(() => tip.hide(), 1800);
+      }, 1000);
+    },
+    pressEnd() {
+      clearTimeout(this.pressTimer);
+    },
+    undoClick() {
+      if (this.longPressed) {
+        this.longPressed = false;
+        return;
       }
+      this.undoPrevScore();
+    },
+    endMatch() {
+      this.isMatchWon = true;
+      this.endedManually = true;
+      this.updateState();
+    },
+    resumeMatch() {
+      this.isMatchWon = false;
+      this.endedManually = false;
+      this.showMatchResult = false;
+      this.updateState();
     },
     adjustDeliveryCount() {
       if (
@@ -730,6 +784,7 @@ export default {
         return;
       }
       this.isMatchWon = false;
+      this.endedManually = false;
       // Remove every hit that belongs to the last delivery (e.g. "wd" + "4").
       const lastId = this.scores[this.scores.length - 1].deliveryId;
       while (
@@ -780,6 +835,7 @@ export default {
         scoreUpdates: this.scoreUpdates,
         isTargetSet: this.isTargetSet,
         isMatchEnd: this.isMatchWon,
+        endedManually: this.endedManually,
         maxOvers: this.maxOvers,
       };
       localStorage.setItem("scorecard", JSON.stringify(scorecard));
@@ -801,8 +857,9 @@ export default {
         this.matchOngoing = true;
         this.showScorecard = true;
         this.isTargetSet = savedScorecard.isTargetSet;
-        this.maxOvers = savedScorecard.maxOvers ?? null;
+        this.maxOvers = savedScorecard.maxOvers ?? this.maxOvers;
         this.isMatchWon = savedScorecard.isMatchEnd ?? false;
+        this.endedManually = savedScorecard.endedManually ?? false;
         this.checkMatchEnd();
       }
     },
@@ -893,6 +950,7 @@ export default {
     }
 
     this.playingTeams = JSON.parse(localStorage.getItem("playingTeams"));
+    this.maxOvers = JSON.parse(localStorage.getItem("maxOvers"));
 
     if (this.matchOngoing || this.tournamentOngoing) {
       this.loadState();

@@ -7,10 +7,11 @@
                 Enter team names, then the number of players per team.
                 <ul>
                     <li style="list-style: lower-alpha;">Player names are optional here, you can add them during the match.</li>
+                    <li style="list-style: lower-alpha;">Enter the maximum overs per innings before beginning the game.</li>
                     <li style="list-style: lower-alpha;">If you have saved teams, pick one from the "Use a saved team..." list to fill in its name and players.</li>
                 </ul>
             </li>
-            <li>Enter the maximum overs per innings, then select which team is batting.</li>
+            <li>Select which team is batting.</li>
             <li>
                 Select batters.
                 <span class="btn btn-primary btn-sm">

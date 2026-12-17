@@ -15,7 +15,8 @@ Checkout demo application [here](https://rhriday.github.io/ecb-scores/).
 2. Enter team names and the number of players per team
     - Player names are optional here, you can add them during the match.
     - Saved teams can be picked from the "Use a saved team..." list.
-3. Enter the maximum overs per innings and select which team is batting
+    - Enter the maximum overs per innings before pressing "Begin game".
+3. Select which team is batting
 4. Select batters.
     - Left most button in the functions.
     - You can concurrenctly select 2 batters.

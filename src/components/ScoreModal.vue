@@ -1,12 +1,20 @@
 <template>
-  <div :aria-details="header" class="col-auto">
+  <div :aria-details="header" :class="tile ? 'fn-wrap' + (secondButtonClass == 'warning' ? ' fn-square' : '') : 'col-auto'">
     <button
       type="button"
-      :class="'btn btn-' + secondButtonClass"
+      :class="tile ? 'btn fn-btn btn-' + secondButtonClass : 'btn btn-' + secondButtonClass"
       @click="openModal"
       :disabled="!modalCondition"
     >
-      <button-tooltip :header="header" :icons="tooltipIcons" />
+      <template v-if="tile">
+        <span class="fn-label">{{ label }}</span>
+        <span class="fn-icons">
+          <template v-for="(icon, index) in tooltipIcons" :key="index">
+            <fa-icon :icon="icon" /><span v-if="index < tooltipIcons.length - 1"> &nbsp; </span>
+          </template>
+        </span>
+      </template>
+      <button-tooltip v-else :header="header" :icons="tooltipIcons" />
     </button>
     <div class="modal fade" ref="scoreModal">
       <div class="modal-dialog modal-dialog-centered">
@@ -62,6 +70,14 @@ export default {
     tooltipIcons: {
       type: Array,
       required: true,
+    },
+    tile: {
+      type: Boolean,
+      default: false,
+    },
+    label: {
+      type: String,
+      default: "",
     },
     secondButtonClass: {
       type: String,

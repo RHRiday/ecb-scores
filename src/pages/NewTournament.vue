@@ -87,6 +87,11 @@
             </option>
           </select>
         </div>
+        <div class="col-12">
+          <label class="form-label fw-semibold" for="max-overs">Overs per innings</label>
+          <input type="number" min="1" step="1" id="max-overs" class="form-control" placeholder="For example: 10"
+            v-model.number="maxOvers" @input="saveState" />
+        </div>
         <div class="col-md-3 col-lg-2 d-grid my-2">
           <button type="button" class="btn btn-outline-success" @click="setPlayingTeams">
             Start match
@@ -123,6 +128,7 @@ export default {
       isSetTeamSize: false,
       hasTournamentBegun: false,
       teamSize: null,
+      maxOvers: null,
       allTeams: [
         {
           name: "",
@@ -229,7 +235,9 @@ export default {
 
       const isDuplicate =
         new Set(playingTeamNames).size !== playing2Teams.length;
-      if (playing2Teams.length !== 2) {
+      if (!Number.isInteger(this.maxOvers) || this.maxOvers < 1) {
+        this.toastr$.error("Set the number of overs per innings.");
+      } else if (playing2Teams.length !== 2) {
         this.toastr$.error("You must select 2 teams to start game.");
       } else if (isDuplicate) {
         this.toastr$.error("Two teams are same!");
@@ -299,6 +307,7 @@ export default {
       sessionStorage.setItem("hasOngoingTournament", JSON.stringify(true));
       sessionStorage.setItem("tournamentTeams", JSON.stringify(this.allTeams));
       sessionStorage.setItem("teamSize", JSON.stringify(this.teamSize));
+      sessionStorage.setItem("maxOvers", JSON.stringify(this.maxOvers));
       sessionStorage.setItem("playingTeams", JSON.stringify(this.playingTeams));
       sessionStorage.removeItem("hasOngoingMatch");
     },
@@ -320,6 +329,7 @@ export default {
           this.isSetTeamSize = true;
           this.step = 3;
         }
+        this.maxOvers = JSON.parse(sessionStorage.getItem("maxOvers"));
         const savedPlayingTeams = JSON.parse(
           sessionStorage.getItem("playingTeams")
         );
