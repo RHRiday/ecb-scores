@@ -15,7 +15,7 @@ Checkout demo application [here](https://rhriday.github.io/ecb-scores/).
 2. Enter team names and the number of players per team
     - Player names are optional here, you can add them during the match.
     - Saved teams can be picked from the "Use a saved team..." list.
-3. Select which team is batting
+3. Enter the maximum overs per innings and select which team is batting
 4. Select batters.
     - Left most button in the functions.
     - You can concurrenctly select 2 batters.
@@ -35,7 +35,8 @@ Checkout demo application [here](https://rhriday.github.io/ecb-scores/).
     - ro is for run out (you must switch batsman accordingly and add cover-up score of that particular delivery.)
 7. You can switch batter for any manual control
 8. Undo removes the last delivery.
-9. After an innings is complete, switch the innings by clicking on the button below the team name.
+9. An innings ends when all wickets are down or the overs are done. Switch the innings by clicking on the button below the team name.
+    - In the 2nd innings the match ends when the target is reached, all wickets are down or the overs are done, or manually with the red "End match" button.
 10. When match is ended select the green button to view match result and navigate to a new match.
     - You will be asked if you want to save both teams to reuse them later.
 11. Download an image banner of the match scorecard (yellow image button). On Android it goes to the Downloads folder.

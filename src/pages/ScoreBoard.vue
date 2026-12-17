@@ -1,5 +1,14 @@
 <template>
   <div class="container mt-3">
+    <div class="mb-3" aria-details="Overs">
+      <h3>Overs per innings</h3>
+      <div class="row">
+        <div class="col-md-3 col-lg-2">
+          <input type="number" min="1" step="1" class="form-control" placeholder="For example: 10"
+            v-model.number="maxOvers" :disabled="battingTeam != ''" />
+        </div>
+      </div>
+    </div>
     <div class="mb-2" aria-details="Toss">
       <h3>Batting team<span v-if="!battingTeam">?</span></h3>
       <div class="row gy-2">
@@ -26,18 +35,21 @@
           </button>
           <ConfirmationModal :hasTrigger="true" header="Confirm switch innings?" @switch-innings="switchInnings"
             v-if="battingTeam && !isTargetSet && matchOngoing" />
+          <button type="button" class="btn btn-danger" @click="endMatch" v-if="isTargetSet && !isMatchWon">
+            End match
+          </button>
           <div class="alert alert-info" v-if="isTargetSet">
             Target: {{ target }}
           </div>
           <ConfirmationModal @next-match="refreshForNewMatch" @hide-result="() => showMatchResult = false"
-            :header="'Match won by ' + wonBy" v-if="showMatchResult" />
+            :header="resultText()" v-if="showMatchResult" />
         </div>
       </div>
     </div>
     <div class="row mb-2 gy-2 justify-content-around" aria-details="Match functions" v-if="battingTeam">
       <h3 class="col-12">Functions:</h3>
       <ScoreModal :header="'Choose batters'" :secondButtonClass="'primary'" :modalCondition="battingTeam"
-        :tooltipIcons="['walking', 'plus']" v-if="!isMatchWon">
+        :tooltipIcons="['walking', 'plus']" v-if="!scoringClosed">
         <template #selectOption>
           <div class="col-12">
             <input type="text" class="form-control" v-model="newBatterName"
@@ -61,7 +73,7 @@
         </template>
       </ScoreModal>
       <ScoreModal :header="'Choose bowler'" :secondButtonClass="'primary'" :modalCondition="bowlingTeam"
-        :tooltipIcons="['person-running', 'baseball-ball']" v-if="!isMatchWon">
+        :tooltipIcons="['person-running', 'baseball-ball']" v-if="!scoringClosed">
         <template #selectOption>
           <div class="col-12">
             <input type="text" class="form-control" v-model="newBowlerName"
@@ -80,7 +92,7 @@
           </button></template>
       </ScoreModal>
       <ScoreModal :header="'Set score'" :secondButtonClass="'warning'" :modalCondition="canSetScore"
-        :tooltipIcons="['pen', 'clipboard-list']" v-if="!isMatchWon">
+        :tooltipIcons="['pen', 'clipboard-list']" v-if="!scoringClosed">
         <template #selectOption>
           <div class="col-auto d-grid" v-for="(item, index) in availableScores" :key="index">
             <button type="button" class="btn btn-dark" @click="addScore(item)" :disabled="checkSelectableScores(item)">
@@ -102,7 +114,7 @@
           <button-tooltip :header="'Undo last score'" :icons="['rotate-left', 'clipboard-list']" />
         </button>
       </div>
-      <div aria-details="Switch batter" class="col-auto" v-if="!isMatchWon">
+      <div aria-details="Switch batter" class="col-auto" v-if="!scoringClosed">
         <button type="button" class="btn btn-primary" @click="switchBatter"
           :disabled="batsmanInPitch.length < 2">
           <button-tooltip :header="'Switch batsman'" :icons="['toggle-on', 'walking']" />
@@ -234,6 +246,7 @@ import ScoreModal from "../components/ScoreModal.vue";
 import ButtonTooltip from "../components/ButtonTooltip.vue";
 import ConfirmationModal from "../components/ConfirmationModal.vue";
 import _ from "lodash";
+import { Dialog } from "@capacitor/dialog";
 import { exportScorecardImage } from "../plugins/scorecardImage.js";
 export default {
   components: { ScoreModal, ButtonTooltip, ConfirmationModal },
@@ -254,6 +267,7 @@ export default {
       players: [],
       selectedBatter: "",
       selectedBowler: "",
+      maxOvers: null,
       newBatterName: "",
       newBowlerName: "",
       availableScores: availableHits,
@@ -299,6 +313,31 @@ export default {
     },
     reversedScoreUpdates() {
       return this.scoreUpdates.slice().reverse();
+    },
+    inningsOverLimit() {
+      // The batting team has faced all of the allowed overs.
+      return (
+        this.maxOvers > 0 &&
+        this.battingTeam != "" &&
+        this.totalBalls(this.battingTeam.name) >= this.maxOvers * 6
+      );
+    },
+    isAllOut() {
+      if (!this.battingTeam) return false;
+      const outBatsmen = this.batters.filter(
+        (b) => b.team == this.battingTeam.name && b.isOut
+      ).length;
+      return outBatsmen + 1 >= this.battingTeam.players.length;
+    },
+    firstInningsDone() {
+      return (
+        this.battingTeam != "" &&
+        !this.isTargetSet &&
+        (this.inningsOverLimit || this.isAllOut)
+      );
+    },
+    scoringClosed() {
+      return this.isMatchWon || this.firstInningsDone;
     },
     target() {
       return this.totalRun(this.bowlingTeam.name) + 1;
@@ -347,6 +386,10 @@ export default {
       this.showMatchResult = false;
     },
     setBattingTeam() {
+      if (!Number.isInteger(this.maxOvers) || this.maxOvers < 1) {
+        this.toastr$.error("Set the number of overs per innings first.");
+        return;
+      }
       this.selectedBatter = "";
       this.selectedBowler = "";
       this.battingTeam = this.playingTeams.find(
@@ -567,15 +610,29 @@ export default {
       });
     },
     checkMatchEnd() {
-      const outBatsmen = this.batters.filter((batsman) => {
-        return batsman.team == this.battingTeam.name && batsman.isOut;
-      }).length;
-      const allOut = outBatsmen + 1 >= this.battingTeam.players.length;
+      const allOut = this.isAllOut;
       const targetReached =
         this.totalRun(this.battingTeam.name) >
         this.totalRun(this.bowlingTeam.name);
-      if (this.isTargetSet && (targetReached || allOut)) {
+      if (
+        this.isTargetSet &&
+        (targetReached || allOut || this.inningsOverLimit)
+      ) {
         this.isMatchWon = true;
+      } else if (this.firstInningsDone) {
+        this.toastr$.info("Innings complete. Switch innings to continue.");
+      }
+    },
+    async endMatch() {
+      const { value } = await Dialog.confirm({
+        title: "End match",
+        message: "End the match now and calculate the result?",
+        okButtonTitle: "End match",
+        cancelButtonTitle: "Cancel",
+      });
+      if (value) {
+        this.isMatchWon = true;
+        this.updateState();
       }
     },
     adjustDeliveryCount() {
@@ -694,6 +751,7 @@ export default {
         scoreUpdates: this.scoreUpdates,
         isTargetSet: this.isTargetSet,
         isMatchEnd: this.isMatchWon,
+        maxOvers: this.maxOvers,
       };
       localStorage.setItem("scorecard", JSON.stringify(scorecard));
     },
@@ -714,6 +772,8 @@ export default {
         this.matchOngoing = true;
         this.showScorecard = true;
         this.isTargetSet = savedScorecard.isTargetSet;
+        this.maxOvers = savedScorecard.maxOvers ?? null;
+        this.isMatchWon = savedScorecard.isMatchEnd ?? false;
         this.checkMatchEnd();
       }
     },

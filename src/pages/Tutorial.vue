@@ -10,7 +10,7 @@
                     <li style="list-style: lower-alpha;">If you have saved teams, pick one from the "Use a saved team..." list to fill in its name and players.</li>
                 </ul>
             </li>
-            <li>Select which team is batting. </li>
+            <li>Enter the maximum overs per innings, then select which team is batting.</li>
             <li>
                 Select batters.
                 <span class="btn btn-primary btn-sm">
@@ -77,11 +77,12 @@
                     <fa-icon icon="clipboard-list" />
                 </span>
             </li>
-            <li>After an innings is complete, switch the innings by clicking on the button below the team name.
+            <li>An innings ends when all wickets are down or the overs are done. Switch the innings by clicking on the button below the team name.
                 <span class="btn btn-info btn-sm">
                     <fa-icon icon="toggle-on" />
                 </span>
             </li>
+            <li>The match ends when the target is reached, all wickets are down or the overs are done. You can also end it any time in the 2nd innings with the red "End match" button.</li>
             <li>When match is ended select the green button to view match result and navigate to a new match.
                 <ul>
                     <li style="list-style: lower-alpha;">You will be asked if you want to save both teams (with players) to reuse them in a later match.</li>
