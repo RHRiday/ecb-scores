@@ -1,7 +1,7 @@
 <template>
-    <div class="my-4 px-2">
+    <div class="container my-3">
         <h3>How to use:</h3>
-        <ol class="px-4">
+        <ol class="tutorial-steps">
             <li>Open a new match.</li>
             <li>
                 Enter team names, then the number of players per team.

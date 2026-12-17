@@ -1,6 +1,6 @@
 <template>
   <div>
-    <nav class="navbar bg-body-tertiary navbar-light bg-light">
+    <nav class="navbar app-navbar">
       <div class="container-fluid">
         <router-link to="/" class="navbar-brand">
           <img src="./../../public/cricket.svg" width="32px" />

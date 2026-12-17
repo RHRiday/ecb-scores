@@ -1,5 +1,26 @@
 <template>
   <div class="container mt-3">
+    <div class="score-hero" v-if="battingTeam">
+      <div class="meta text-uppercase">
+        {{ isTargetSet ? "2nd innings" : "1st innings" }} &middot; {{ battingTeam.name }} batting
+      </div>
+      <div class="my-1">
+        <span class="runs">{{ totalRun(battingTeam.name) }}</span><span class="wkts">/{{ wicketsFallen }}</span>
+      </div>
+      <div class="meta">
+        Overs {{ totalOvers(battingTeam.name) }}<span v-if="maxOvers"> / {{ maxOvers }}</span>
+        &middot; Run rate {{ runRate(battingTeam.name).toFixed(2) }}
+      </div>
+      <div class="chase" v-if="isTargetSet && !isMatchWon">
+        Target {{ target }} &middot; need {{ Math.max(target - totalRun(battingTeam.name), 0) }} from {{ ballsLeft }}
+        balls
+      </div>
+      <div class="chase" v-if="isMatchWon">{{ resultText() }}</div>
+      <div class="d-flex flex-wrap gap-1 mt-3" v-if="scoreUpdates.length">
+        <span v-for="(ball, i) in reversedScoreUpdates.slice(0, 8)" :key="i" class="ball"
+          :class="{ four: ball.includes('4') || ball.includes('6'), out: ball.split(' ').some((b) => b == 'w' || b == 'ro') }">{{ ball }}</span>
+      </div>
+    </div>
     <div class="mb-3" aria-details="Overs">
       <h3>Overs per innings</h3>
       <div class="row">
@@ -38,9 +59,6 @@
           <button type="button" class="btn btn-danger" @click="endMatch" v-if="isTargetSet && !isMatchWon">
             End match
           </button>
-          <div class="alert alert-info" v-if="isTargetSet">
-            Target: {{ target }}
-          </div>
           <ConfirmationModal @next-match="refreshForNewMatch" @hide-result="() => showMatchResult = false"
             :header="resultText()" v-if="showMatchResult" />
         </div>
@@ -338,6 +356,17 @@ export default {
     },
     scoringClosed() {
       return this.isMatchWon || this.firstInningsDone;
+    },
+    wicketsFallen() {
+      return this.batters.filter(
+        (b) => b.team == this.battingTeam.name && b.isOut
+      ).length;
+    },
+    ballsLeft() {
+      return Math.max(
+        this.maxOvers * 6 - this.totalBalls(this.battingTeam.name),
+        0
+      );
     },
     target() {
       return this.totalRun(this.bowlingTeam.name) + 1;
